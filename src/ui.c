@@ -431,6 +431,9 @@ static void history_panel(cui_ctx *ui) {
 }
 
 void build_ui(cui_ctx *ui) {
+    /* CUI 切主题时会用 0.32s 把 theme.colors 插值成它自己的默认配色，
+       每帧把我们的调色板写回去，避免切换时控件颜色闪一下。 */
+    apply_theme(ui);
     cui_column(ui, .pad = 20, .gap = 14) {
         if (g.show_history) {
             history_panel(ui);
