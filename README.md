@@ -35,7 +35,21 @@ cmake --build --preset vs
 - 三栏界面：暂存 / 分数 / 键位，棋盘，下一个队列 / 升级进度；顶部可切换浅色、深色主题。
 - 落点预览、7 种方块随机队列、消行计分、每 10 行升一级并加速。
 - 存档 `tetris_save.txt`（写在程序的当前目录）：最高分、主题、最近 100 局（日期、时间、分数、消行、等级、用时）。
-- 中文界面：从系统的微软雅黑（`%SystemRoot%/Fonts/msyh.ttc`）借字，找不到时只是不显示汉字，不会崩。
+- 中文界面：CUI 自带的字体里没有汉字，启动时从系统借一份中文字体来补字（见下）。
+
+## 中文显示
+
+| 系统 | 用的字体 |
+|---|---|
+| Windows | `%SystemRoot%/Fonts/msyh.ttc`（微软雅黑） |
+| Linux / WSL2 | 依次试 Noto Sans CJK（`fonts-noto-cjk`）、文泉驿微米黑、Droid Sans Fallback 的常见安装路径 |
+
+找不到时程序照常运行，只是汉字不显示，并在终端提示一行。两种办法解决：
+
+```bash
+sudo apt install fonts-noto-cjk          # WSL2 / Ubuntu
+TETRIS_FONT=/path/to/字体.ttc ./tetris    # 或者直接指定一个字体文件
+```
 
 ## 代码结构
 

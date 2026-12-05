@@ -113,16 +113,16 @@ static void save_all(void) {
 static void load_all(void) {
     FILE *f = fopen(SAVE_FILE, "r");
     if (!f) return;
-    char word[16], date[16], clock[8];
+    char line[128], word[16], date[11], clock[6];   /* 字段宽度和 record 一样，读进来不会被截断 */
     int a, b, c, d;
-    while (fscanf(f, "%15s", word) == 1) {
-        if (!strcmp(word, "best") && fscanf(f, "%d", &a) == 1) { best = a; continue; }
-        if (!strcmp(word, "theme") && fscanf(f, "%d", &a) == 1) { theme = a; continue; }
-        if (history_count == HISTORY_MAX || fscanf(f, "%15s %7s %d %d %d %d", date, clock, &a, &b, &c, &d) != 6)
-            break;                        /* 认不出来的内容就不往下读了 */
+    while (fgets(line, sizeof line, f)) {  /* 一行一条，按行解析才不会把字段读串 */
+        if (sscanf(line, "%15s %d", word, &a) == 2 && !strcmp(word, "best")) { best = a; continue; }
+        if (sscanf(line, "%15s %d", word, &a) == 2 && !strcmp(word, "theme")) { theme = a; continue; }
+        if (history_count == HISTORY_MAX || sscanf(line, "%10s %5s %d %d %d %d", date, clock, &a, &b, &c, &d) != 6)
+            continue;                       /* 认不出来的行跳过 */
         record *r = &history[history_count++];
-        snprintf(r->date, sizeof r->date, "%s", date);
-        snprintf(r->time, sizeof r->time, "%s", clock);
+        memcpy(r->date, date, sizeof r->date);
+        memcpy(r->time, clock, sizeof r->time);
         r->score = a; r->lines = b; r->level = c; r->seconds = d;
     }
     fclose(f);
@@ -493,7 +493,7 @@ static void paint_history(cui_ctx *ui, cui_rect r, void *user) {
         float y = r.y + HEAD_H + i * ROW_H;
         if (top) cui_draw_rect(ui, (cui_rect){ r.x - 8, y, r.w + 16, ROW_H }, CUI_CORNERS(8), rgb(p->accent_soft));
 
-        char rank[8], score_text[16], lines_text[8], level_text[8], clock[16], date[32];
+        char rank[16], score_text[16], lines_text[8], level_text[8], clock[16], date[32];
         snprintf(rank, sizeof rank, "%d", index + 1);
         format_number(score_text, rec->score);
         snprintf(lines_text, sizeof lines_text, "%d", rec->lines);
@@ -701,7 +701,7 @@ static void history_panel(cui_ctx *ui) {
         }
         cui_canvas(ui, "history", CUI_FILL, CUI_FILL, paint_history, NULL, 0);
         cui_text(ui, "最多保留最近 100 局，按分数和按时间都能查", .size = 12, .color = CUI_COLOR_TEXT_MUTED);
-        cui_vec2 delta;                    /* 滚轮要在画布所在的同一个作用域里取 */
+        cui_vec2 delta = { 0, 0 };         /* 滚轮要在画布所在的同一个作用域里取 */
         if (cui_wheel_take(ui, cui_make_id(ui, "history-wheel"), &delta))
             history_scroll += delta.y < 0 ? (int)(-delta.y + 0.999f) : -(int)(delta.y + 0.999f);
     }
@@ -729,14 +729,33 @@ static void frame(cui_ctx *ui) {
     build_ui(ui);
 }
 
-/* 界面是中文，CUI 自带的字体里没有汉字：从系统借一份微软雅黑来补字。 */
+/* 界面是中文，CUI 自带的字体里没有汉字：从系统借一份中文字体来补字。
+ * 先看 TETRIS_FONT 环境变量；Windows 用微软雅黑，Linux / WSL 试几个常见的安装位置。 */
 static void use_system_font(cui_ctx *ui) {
-    const char *root = getenv("SystemRoot");
-    if (!root) return;
+    static const char *const LINUX_FONTS[] = {
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",   /* Debian / Ubuntu：fonts-noto-cjk */
+        "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",        /* Arch / Fedora */
+        "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",           /* 文泉驿微米黑 */
+        "/usr/share/fonts/wqy-microhei/wqy-microhei.ttc",
+        "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
+    };
+    const char *env = getenv("TETRIS_FONT"), *root = getenv("SystemRoot");
     char path[512];
-    snprintf(path, sizeof path, "%s/Fonts/msyh.ttc", root);
-    cui_font cjk = cui_font_load_file(ui, path);
-    if (cjk < 0) return;
+    cui_font cjk = -1;
+    if (env) cjk = cui_font_load_file(ui, env);
+    else if (root) {                      /* Windows：微软雅黑 */
+        snprintf(path, sizeof path, "%s/Fonts/msyh.ttc", root);
+        cjk = cui_font_load_file(ui, path);
+    } else {                               /* Linux：挨个试，试到能加载的为止 */
+        for (size_t i = 0; i < sizeof LINUX_FONTS / sizeof *LINUX_FONTS && cjk < 0; i++)
+            cjk = cui_font_load_file(ui, LINUX_FONTS[i]);
+    }
+    if (cjk < 0) {
+        fprintf(stderr, "找不到中文字体，汉字不会显示：装一份（Ubuntu: sudo apt install fonts-noto-cjk），"
+                        "或用 TETRIS_FONT 指定字体文件路径。\n");
+        return;
+    }
     cui_font_add_fallback(ui, CUI_FONT_BODY, cjk);
     cui_font_add_fallback(ui, CUI_FONT_MEDIUM, cjk);
     cui_font_add_fallback(ui, CUI_FONT_DISPLAY, cjk);

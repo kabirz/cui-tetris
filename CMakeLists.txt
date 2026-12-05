@@ -26,4 +26,6 @@ endif()
 if(MSVC)
     target_compile_options(tetris PRIVATE /utf-8 /W4)
     target_compile_definitions(tetris PRIVATE _CRT_SECURE_NO_WARNINGS)
+else()
+    target_compile_options(tetris PRIVATE -Wall -Wextra)   # 和 MSVC 的 /W4 对齐
 endif()
