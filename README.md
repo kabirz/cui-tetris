@@ -1,6 +1,6 @@
 # 俄罗斯方块（CUI）
 
-用 [CUI](https://github.com/yappologistic/CUI) 写的桌面俄罗斯方块。全部代码在一个 `src/main.c` 里，CMake + presets 构建。
+用 [CUI](https://github.com/yappologistic/CUI) 写的桌面俄罗斯方块。代码按职责分成三个 `.c`，CMake + presets 构建。
 
 ## 构建
 
@@ -53,15 +53,16 @@ TETRIS_FONT=/path/to/字体.ttc ./tetris    # 或者直接指定一个字体文�
 
 ## 代码结构
 
-`src/main.c` 从上往下读就是全部：
+界面和功能分开，各自一个文件，共用一个头文件：
 
-1. 棋盘与方块
-2. 存档
-3. 游戏规则
-4. 按键
-5. 绘制
-6. 界面
-7. 主循环
+| 文件 | 内容 |
+|---|---|
+| `src/game.c` | 功能：棋盘与方块 → 存档 → 游戏规则 → 按键与计时。只管数据，不碰绘制 |
+| `src/ui.c` | 界面：配色 → 绘制 → 布局。只读 `game.c` 的状态来画，不改规则 |
+| `src/main.c` | 入口：建窗口、借中文字体，每帧跑「按键 → 计时 → 界面」 |
+| `src/tetris.h` | 三者共用的声明：游戏状态、规则接口、界面入口 |
+
+想改玩法看 `game.c`，想改外观看 `ui.c`；两边通过 `tetris.h` 里的状态和函数打交道。
 
 `tetris.rc` + `tetris.ico` 是程序图标（CUI 会自动把资源 1 当成窗口图标）。想换图标直接替换 `tetris.ico`。
 

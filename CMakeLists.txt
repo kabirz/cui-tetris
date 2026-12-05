@@ -15,7 +15,7 @@ else()
     FetchContent_MakeAvailable(cui)
 endif()
 
-add_executable(tetris src/main.c)
+add_executable(tetris src/main.c src/game.c src/ui.c)   # 入口 / 规则与存档 / 界面
 target_link_libraries(tetris PRIVATE cui::cui)
 cui_app_target(tetris)          # Windows 上不弹控制台窗口
 
