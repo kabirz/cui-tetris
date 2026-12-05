@@ -1,13 +1,32 @@
 {
-  "version": 3,
-  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
   "configurePresets": [
     {
       "name": "vs",
       "displayName": "Visual Studio 2026 (x64)",
       "generator": "Visual Studio 18 2026",
       "architecture": "x64",
-      "binaryDir": "${sourceDir}/build/vs"
+      "binaryDir": "${sourceDir}/build/vs",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    },
+    {
+      "name": "linux-ninja",
+      "displayName": "Linux / Ninja (Release)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/ninja",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
     }
   ],
   "buildPresets": [
@@ -15,6 +34,28 @@
       "name": "vs",
       "configurePreset": "vs",
       "configuration": "Release"
+    },
+    {
+      "name": "linux-ninja",
+      "configurePreset": "linux-ninja"
+    }
+  ],
+  "workflowPresets": [
+    {
+      "name": "vs",
+      "displayName": "Configure + build (Visual Studio 2026)",
+      "steps": [
+        { "type": "configure", "name": "vs" },
+        { "type": "build", "name": "vs" }
+      ]
+    },
+    {
+      "name": "linux-ninja",
+      "displayName": "Configure + build (Linux / Ninja)",
+      "steps": [
+        { "type": "configure", "name": "linux-ninja" },
+        { "type": "build", "name": "linux-ninja" }
+      ]
     }
   ]
 }

@@ -4,12 +4,23 @@
 
 ## 构建
 
+一条命令配置 + 构建（workflow preset）：
+
 ```bash
-cmake --preset vs
-cmake --build --preset vs
+cmake --workflow --preset vs           # Windows / Visual Studio
+cmake --workflow --preset linux-ninja  # Linux / WSL2 / Ninja
 ```
 
-产物是 `build/vs/Release/tetris.exe`。需要 CMake ≥ 3.21 和 Visual Studio；预设里的生成器是 `Visual Studio 18 2026`（x64 / Release），用 VS 2022 的话把它改成 `Visual Studio 17 2022` 即可。
+也可以分两步：
+
+```bash
+cmake --preset vs && cmake --build --preset vs
+cmake --preset linux-ninja && cmake --build --preset linux-ninja
+```
+
+产物：Windows 在 `build/vs/Release/tetris.exe`，Linux 在 `build/ninja/tetris`。需要 CMake ≥ 3.25（workflow presets 要求）、Ninja（Linux）和 Visual Studio 2026；预设里的生成器是 `Visual Studio 18 2026`（x64 / Release），用 VS 2022 的话把它改成 `Visual Studio 17 2022` 即可。
+
+WSL2 / Ubuntu 22.04 自带的 CMake 3.22 不认识 workflow presets，需要先升到 3.25+（比如 `python3 -m pip install --user cmake`，或加 Kitware 的 APT 仓库），并装 Ninja：`sudo apt install ninja-build`。
 
 依赖 CUI v1.5.0：仓库里不带它，配置时 CMake 会自动拉一份；也可以自己把源码放到 `vendor/CUI/`，存在就优先用本地的。
 
@@ -60,7 +71,7 @@ TETRIS_FONT=/path/to/字体.ttc ./tetris    # 或者直接指定一个字体文�
 | `src/game.c` | 功能：棋盘与方块 → 存档 → 游戏规则 → 按键与计时。只管数据，不碰绘制 |
 | `src/ui.c` | 界面：配色 → 绘制 → 布局。只读 `game.c` 的状态来画，不改规则 |
 | `src/main.c` | 入口：建窗口、借中文字体，每帧跑「按键 → 计时 → 界面」 |
-| `src/tetris.h` | 三者共用的声明：游戏状态、规则接口、界面入口 |
+| `src/tetris.h` | 三者共用的声明：`game` 结构体（全部游戏状态）、规则接口、界面入口 |
 
 想改玩法看 `game.c`，想改外观看 `ui.c`；两边通过 `tetris.h` 里的状态和函数打交道。
 
