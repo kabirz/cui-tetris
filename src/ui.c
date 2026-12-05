@@ -168,18 +168,6 @@ static void paint_progress(cui_ctx *ui, cui_rect r, void *user) {   /* 升级进
     cui_draw_rect(ui, (cui_rect){ r.x, r.y, r.w * (n % 10) / 10.0f, r.h }, CUI_CORNERS(r.h / 2), rgb(p->accent));
 }
 
-static void paint_theme_switch(cui_ctx *ui, cui_rect r, void *user) {   /* 太阳 / 月亮开关 */
-    (void)user;
-    const palette *p = pal();
-    bool dark = theme == CUI_THEME_DARK;
-    cui_draw_rect_border(ui, r, CUI_CORNERS(r.h / 2), rgb(p->card), rgb(p->border), 1);
-    float knob = r.h - 8, kx = dark ? r.x + r.w - 4 - knob : r.x + 4;      /* 圆钮停在当前主题那一侧 */
-    cui_draw_circle(ui, (cui_vec2){ kx + knob / 2, r.y + r.h / 2 }, knob / 2, rgb(p->fg));
-    cui_rect sun = { r.x + 7, r.y + 7, r.w / 2 - 14, r.h - 14 }, moon = { r.x + r.w / 2 + 7, r.y + 7, r.w / 2 - 14, r.h - 14 };
-    cui_draw_icon(ui, CUI_ICON_SUN, sun, 14, rgb(dark ? p->muted : p->card));
-    cui_draw_icon(ui, CUI_ICON_MOON, moon, 14, rgb(dark ? p->card : p->muted));
-}
-
 static void paint_big_key(cui_ctx *ui, cui_rect r, void *user) {   /* 开始界面那个大号键帽 */
     const char *label = user;
     const palette *p = pal();
@@ -279,9 +267,10 @@ static void header(cui_ctx *ui) {
             cui_text(ui, best_text, .font = CUI_FONT_MEDIUM, .size = 12, .tabular = true);
         }
         if (cui_icon_button(ui, CUI_ICON_HISTORY, .tooltip = "历史记录 (H)", .selected = show_history)) open_history();
-        cui_canvas_result sw = cui_canvas(ui, "theme", CUI_PX(56), CUI_PX(28), paint_theme_switch, NULL, 0);
-        if (sw.hovered) cui_set_cursor(ui, CUI_CURSOR_HAND);
-        if (sw.clicked) set_theme(ui, sw.mouse.x >= sw.rect.w / 2 ? CUI_THEME_DARK : CUI_THEME_LIGHT);   /* 点右半边是深色 */
+        bool dark = theme == CUI_THEME_DARK;
+        if (cui_icon_button(ui, dark ? CUI_ICON_SUN : CUI_ICON_MOON,       /* 显示的是点了会变成的主题 */
+                            .tooltip = dark ? "切换到浅色" : "切换到深色"))
+            set_theme(ui, dark ? CUI_THEME_LIGHT : CUI_THEME_DARK);
     }
 }
 
