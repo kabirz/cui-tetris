@@ -24,7 +24,7 @@ extern int queue[QUEUE];                 /* 接下来要出现的方块，queue[
 extern int hold;                         /* 暂存槽里的方块，-1 是空 */
 extern bool hold_used;                   /* 这一块已经换过暂存，不能再换 */
 extern game_state state;
-extern bool show_history, confirm_clear, z_armed, new_record;
+extern bool show_history, confirm_clear, new_record;
 extern int score, lines, level, best, theme, history_view, history_scroll;
 extern float fall_timer, elapsed;        /* 距上次下落的秒数、本局已用秒数 */
 extern record history[HISTORY_MAX];      /* 旧的在前，新的在后 */

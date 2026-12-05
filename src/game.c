@@ -29,7 +29,7 @@ int queue[QUEUE];
 int hold = -1;
 bool hold_used;
 game_state state;
-bool show_history, confirm_clear, z_armed, new_record;
+bool show_history, confirm_clear, new_record;
 int score, lines, level, best, theme, history_view, history_scroll;
 float fall_timer, elapsed;
 record history[HISTORY_MAX];
@@ -227,12 +227,7 @@ void handle_keys(cui_ctx *ui) {
         return;
     }
     if (cui_shortcut(ui, CUI_MOD_SHIFT, CUI_KEY_H)) { open_history(); return; }
-    if (cui_key_pressed(ui, CUI_KEY_Z)) {  /* 连按两次 Z 退出 */
-        if (z_armed) { cui_app_quit(NULL); return; }
-        z_armed = true;
-        return;
-    }
-    z_armed = false;
+    if (cui_key_pressed(ui, CUI_KEY_Q)) { cui_app_quit(NULL); return; }
 
     if (state != PLAYING) {                /* 开始 / 暂停 / 结束：i 或回车继续 */
         if (pressed(ui, CUI_KEY_I) || cui_key_pressed(ui, CUI_KEY_ENTER)) {

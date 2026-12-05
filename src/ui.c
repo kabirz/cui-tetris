@@ -321,7 +321,7 @@ static void left_column(cui_ctx *ui) {
             key_hint(ui, "空格", "硬降");
             key_hint(ui, "Esc", "暂停");
             key_hint(ui, "H", "历史记录");
-            key_hint(ui, "ZZ", "退出");
+            key_hint(ui, "Q", "退出");
         }
     }
 }
