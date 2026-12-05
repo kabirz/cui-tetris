@@ -257,9 +257,7 @@ static void header(cui_ctx *ui) {
     const palette *p = pal();
     char best_text[16];
     format_number(best_text, best);
-    cui_row(ui, .gap = 10, .align = CUI_ALIGN_CENTER) {
-        cui_canvas(ui, "logo", CUI_PX(28), CUI_PX(20), paint_logo, NULL, 0);
-        cui_text(ui, "俄罗斯方块", .font = CUI_FONT_MEDIUM, .size = 17);
+    cui_row(ui, .gap = 10, .align = CUI_ALIGN_CENTER) {   /* 标题和 logo 交给窗口标题栏，这里只放工具 */
         cui_spacer(ui);
         cui_row(ui, .pad_x = 10, .pad_y = 5, .gap = 6, .align = CUI_ALIGN_CENTER, .bg = rgb(p->card),
                     .border = 1, .border_color = rgb(p->border), .radius = 12) {
