@@ -241,8 +241,8 @@ static void handle_keys(cui_ctx *ui) {
     }
     z_armed = false;
 
-    if (state != PLAYING) {                /* 开始 / 暂停 / 结束：1 或回车继续 */
-        if (cui_key_pressed(ui, CUI_KEY_1) || cui_key_pressed(ui, CUI_KEY_ENTER)) {
+    if (state != PLAYING) {                /* 开始 / 暂停 / 结束：i 或回车继续 */
+        if (pressed(ui, CUI_KEY_I) || cui_key_pressed(ui, CUI_KEY_ENTER)) {
             if (state == PAUSED) state = PLAYING;
             else start_game();
             return;
@@ -329,7 +329,8 @@ static void paint_board(cui_ctx *ui, cui_rect r, void *user) {
         draw_piece(ui, r, cur.id, cur.rot, cur.x, cur.y, size, false);
     }
     if (state == PAUSED || state == OVER)  /* 暂停或结束：盖一层薄纱，让字看得清 */
-        cui_draw_rect(ui, r, CUI_CORNERS(8), cui_alpha(cui_color_of(ui, CUI_COLOR_SURFACE), 0.78f));
+        cui_draw_rect(ui, r, CUI_CORNERS(cui_theme_get(ui)->radius_surface),
+                      cui_alpha(cui_color_of(ui, CUI_COLOR_SURFACE), 0.78f));
 }
 
 typedef struct { int id; bool dim; } slot;   /* 暂存槽和“下一个”里的一格 */
@@ -435,22 +436,23 @@ static void board_area(cui_ctx *ui) {
     snprintf(summary, sizeof summary, "%d 行 · %d 级 · 用时 %02d:%02d", lines, level, seconds / 60, seconds % 60);
 
     cui_box(ui, .dir = CUI_STACK, .align = CUI_ALIGN_CENTER, .justify = CUI_JUSTIFY_CENTER) {
-        cui_card(ui, .pad = 12) {
+        /* 棋盘顶到卡片边框，不留白。cui_card 的 pad=0 会被当成“没写”而回退到 24，所以这里用 cui_box 自己画卡片 */
+        cui_box(ui, .bg = CUI_COLOR_SURFACE, .border = 1, .radius = cui_theme_get(ui)->radius_surface) {
             cui_canvas(ui, "board", CUI_PX(COLS * CELL), CUI_PX(ROWS * CELL), paint_board, NULL, 0);
         }
         if (state == START) {
             cui_column(ui, .gap = 10, .align = CUI_ALIGN_CENTER) {
                 cui_canvas(ui, "logo", CUI_PX(36), CUI_PX(24), paint_logo, NULL, 0);
                 cui_heading(ui, "准备开始", 2);
-                cui_kbd(ui, "1");
-                cui_secondary(ui, "按 1 或回车开始");
+                cui_kbd(ui, "i");
+                cui_secondary(ui, "按 i 或回车开始");
                 cui_muted(ui, "H 查看历史记录 · R 切换主题");
             }
         } else if (state == PAUSED) {
             cui_column(ui, .gap = 8, .align = CUI_ALIGN_CENTER) {
                 cui_heading(ui, "已暂停", 2);
                 cui_row(ui, .gap = 6, .align = CUI_ALIGN_CENTER) {
-                    cui_secondary(ui, "按"); cui_kbd(ui, "1"); cui_secondary(ui, "继续");
+                    cui_secondary(ui, "按"); cui_kbd(ui, "i"); cui_secondary(ui, "继续");
                 }
                 cui_muted(ui, "R 重新开始 · H 历史记录");
             }
@@ -460,7 +462,7 @@ static void board_area(cui_ctx *ui) {
                 cui_text(ui, score_text, .font = CUI_FONT_DISPLAY, .size = 40, .tabular = true);
                 if (new_record) cui_badge(ui, "新纪录", .tone = CUI_TONE_ACCENT, .solid = true);
                 cui_muted(ui, summary);
-                cui_row(ui, .gap = 8, .align = CUI_ALIGN_CENTER) { cui_kbd(ui, "1"); cui_secondary(ui, "按 1 再来一局"); }
+                cui_row(ui, .gap = 8, .align = CUI_ALIGN_CENTER) { cui_kbd(ui, "i"); cui_secondary(ui, "按 i 再来一局"); }
                 cui_muted(ui, "H 查看历史记录");
             }
         }
@@ -494,12 +496,13 @@ static void right_column(cui_ctx *ui) {
 }
 
 static void status_bar(cui_ctx *ui) {
+    static const char *const STATUS[] = { "-- 开始 --", "-- 进行中 --", "-- 暂停 --", "-- 结束 --" };   /* 与 state 的顺序一致 */
     char clock[16];
     int seconds = (int)elapsed;
     snprintf(clock, sizeof clock, "%02d:%02d", seconds / 60, seconds % 60);
     cui_card(ui, .pad_x = 16, .pad_y = 8) {
         cui_row(ui, .align = CUI_ALIGN_CENTER) {
-            cui_text(ui, state == PLAYING ? "-- 插入模式 --" : "-- 普通模式 --", .font = CUI_FONT_MONO, .size = 12,
+            cui_text(ui, STATUS[state], .font = CUI_FONT_MONO, .size = 12,
                      .color = state == PLAYING ? CUI_COLOR_ACCENT : CUI_COLOR_TEXT_MUTED);
             cui_spacer(ui);
             cui_text(ui, clock, .font = CUI_FONT_MONO, .size = 12, .color = CUI_COLOR_TEXT_MUTED, .tabular = true);
