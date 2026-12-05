@@ -8,6 +8,26 @@
 #include <stdlib.h>
 #include <time.h>
 
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+
+/* CUI 让系统决定窗口位置：Windows 上按所在显示器的工作区（避开任务栏）居中。 */
+static void center_window(cui_app *app) {
+    HWND hwnd = cui_app_native_window(app);
+    if (!hwnd) return;
+    MONITORINFO mi;
+    mi.cbSize = sizeof mi;
+    if (!GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mi)) return;
+    RECT w;
+    GetWindowRect(hwnd, &w);
+    int x = mi.rcWork.left + ((mi.rcWork.right - mi.rcWork.left) - (w.right - w.left)) / 2;
+    int y = mi.rcWork.top + ((mi.rcWork.bottom - mi.rcWork.top) - (w.bottom - w.top)) / 2;
+    SetWindowPos(hwnd, NULL, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+#endif
+
 /* 界面是中文，CUI 自带的字体里没有汉字：从系统借一份中文字体来补字。
  * 先看 TETRIS_FONT 环境变量；Windows 用微软雅黑，Linux / WSL 试几个常见的安装位置。 */
 static void use_system_font(cui_ctx *ui) {
@@ -50,6 +70,9 @@ int main(void) {
         .accent = CUI_ACCENT_VIOLET,
     });
     if (!app) return 1;
+#ifdef _WIN32
+    center_window(app);
+#endif
 
     cui_ctx *ui = cui_app_ui(app);
     use_system_font(ui);
