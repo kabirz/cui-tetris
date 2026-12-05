@@ -1,0 +1,8 @@
+# CUI 依赖：缺失时由 CMake 自动拉取 v1.5.0
+vendor/
+build/
+out/
+.vs/
+.workbuddy/
+# 运行时存档
+tetris_save.txt
