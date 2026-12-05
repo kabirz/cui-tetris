@@ -79,7 +79,7 @@ int main(void) {
     srand((unsigned)time(NULL));
     load_all();
     new_round();
-    cui_set_theme(ui, (cui_theme_mode)theme);
+    cui_set_theme(ui, (cui_theme_mode)g.theme);
     apply_theme(ui);
 
     while (cui_app_frame(app)) {

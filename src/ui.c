@@ -30,7 +30,7 @@ static const palette PALETTES[2] = {
     },
 };
 
-static const palette *pal(void) { return &PALETTES[theme == CUI_THEME_DARK]; }
+static const palette *pal(void) { return &PALETTES[g.theme == CUI_THEME_DARK]; }
 static cui_color rgb(unsigned hex) { return CUI_RGB(hex); }
 
 void apply_theme(cui_ctx *ui) {
@@ -103,15 +103,15 @@ static void paint_board(cui_ctx *ui, cui_rect r, void *user) {
     }
     for (int y = 0; y < ROWS; y++)
         for (int x = 0; x < COLS; x++)
-            if (board[y][x]) draw_cell(ui, r, x, y, size, rgb(p->piece[board[y][x] - 1]), false);
+            if (g.board[y][x]) draw_cell(ui, r, x, y, size, rgb(p->piece[g.board[y][x] - 1]), false);
 
-    if (state == PLAYING || state == PAUSED) {
-        int landing = cur.y;
-        while (!collides(cur.id, cur.rot, cur.x, landing + 1)) landing++;
-        draw_piece(ui, r, cur.id, cur.rot, cur.x, landing, size, true);
-        draw_piece(ui, r, cur.id, cur.rot, cur.x, cur.y, size, false);
+    if (g.state == PLAYING || g.state == PAUSED) {
+        int landing = g.cur.y;
+        while (!collides(g.cur.id, g.cur.rot, g.cur.x, landing + 1)) landing++;
+        draw_piece(ui, r, g.cur.id, g.cur.rot, g.cur.x, landing, size, true);
+        draw_piece(ui, r, g.cur.id, g.cur.rot, g.cur.x, g.cur.y, size, false);
     }
-    if (state == PAUSED)                   /* 暂停：盖一层薄纱，让字看得清 */
+    if (g.state == PAUSED)                 /* 暂停：盖一层薄纱，让字看得清 */
         cui_draw_rect(ui, r, CUI_CORNERS(BOARD_RADIUS), cui_alpha(rgb(p->board), 0.87f));
 }
 
@@ -179,7 +179,7 @@ static void paint_big_key(cui_ctx *ui, cui_rect r, void *user) {   /* 开始界�
 }
 
 static int by_score(const void *a, const void *b) {   /* 分数高的排前面 */
-    return history[*(const int *)b].score - history[*(const int *)a].score;
+    return g.history[*(const int *)b].score - g.history[*(const int *)a].score;
 }
 
 /* 历史列表：自己画，才能给第一名铺底色、给分数加粗。 */
@@ -193,14 +193,14 @@ static void paint_history(cui_ctx *ui, cui_rect r, void *user) {
         cui_draw_text(ui, CUI_FONT_BODY, 12, (cui_vec2){ r.x + COL_X[c], r.y + 5 }, rgb(p->muted), HEADS[c], -1);
 
     int order[HISTORY_MAX];
-    for (int i = 0; i < history_count; i++) order[i] = history_view == 0 ? i : history_count - 1 - i;
-    if (history_view == 0) qsort(order, history_count, sizeof *order, by_score);
+    for (int i = 0; i < g.history_count; i++) order[i] = g.history_view == 0 ? i : g.history_count - 1 - i;
+    if (g.history_view == 0) qsort(order, g.history_count, sizeof *order, by_score);
 
     int rows = (int)((r.h - HEAD_H) / ROW_H);   /* 一屏能放几行 */
-    if (history_scroll > history_count - rows) history_scroll = history_count - rows;
-    if (history_scroll < 0) history_scroll = 0;
+    if (g.history_scroll > g.history_count - rows) g.history_scroll = g.history_count - rows;
+    if (g.history_scroll < 0) g.history_scroll = 0;
 
-    if (!history_count) {
+    if (!g.history_count) {
         const char *empty = "还没有记录";
         cui_text_metrics m = cui_measure_text(ui, CUI_FONT_MEDIUM, 14, empty, -1);
         cui_draw_text(ui, CUI_FONT_MEDIUM, 14,
@@ -209,10 +209,10 @@ static void paint_history(cui_ctx *ui, cui_rect r, void *user) {
     }
 
     cui_push_clip(ui, (cui_rect){ r.x, r.y + HEAD_H, r.w, r.h - HEAD_H });
-    for (int i = 0; i < rows && history_scroll + i < history_count; i++) {
-        int index = history_scroll + i;
-        const record *rec = &history[order[index]];
-        bool top = history_view == 0 && index == 0;          /* 排行榜第一名 */
+    for (int i = 0; i < rows && g.history_scroll + i < g.history_count; i++) {
+        int index = g.history_scroll + i;
+        const record *rec = &g.history[order[index]];
+        bool top = g.history_view == 0 && index == 0;        /* 排行榜第一名 */
         float y = r.y + HEAD_H + i * ROW_H;
         if (top) cui_draw_rect(ui, (cui_rect){ r.x - 8, y, r.w + 16, ROW_H }, CUI_CORNERS(8), rgb(p->accent_soft));
 
@@ -255,9 +255,9 @@ static void stat(cui_ctx *ui, const char *label, int value) {
 
 static void left_column(cui_ctx *ui) {
     char score_text[16], best_text[16];
-    format_number(score_text, score);
-    format_number(best_text, best);
-    slot held = { hold, hold_used, 16 };
+    format_number(score_text, g.score);
+    format_number(best_text, g.best);
+    slot held = { g.hold, g.hold_used, 16 };
 
     cui_column(ui, .width = CUI_PX(COL_W), .gap = 12) {
         cui_card(ui, .pad = 14, .gap = 4, .height = CUI_PX(96)) {   /* 暂存 */
@@ -278,7 +278,7 @@ static void left_column(cui_ctx *ui) {
                 cui_text(ui, best_text, .font = CUI_FONT_MEDIUM, .size = 14);
             }
             cui_separator(ui);
-            cui_row(ui) { stat(ui, "等级", level); stat(ui, "行数", lines); }
+            cui_row(ui) { stat(ui, "等级", g.level); stat(ui, "行数", g.lines); }
         }
         cui_card(ui, .pad = 14, .gap = 2) {                          /* 键位 */
             cui_text(ui, "键位", .size = 12, .color = CUI_COLOR_TEXT_MUTED);
@@ -297,16 +297,16 @@ static void left_column(cui_ctx *ui) {
 static void board_area(cui_ctx *ui) {
     const palette *p = pal();
     char score_text[16], summary[64];
-    int seconds = (int)elapsed;
-    format_number(score_text, score);
-    snprintf(summary, sizeof summary, "%d 行 · %d 级 · 用时 %02d:%02d", lines, level, seconds / 60, seconds % 60);
+    int seconds = (int)g.elapsed;
+    format_number(score_text, g.score);
+    snprintf(summary, sizeof summary, "%d 行 · %d 级 · 用时 %02d:%02d", g.lines, g.level, seconds / 60, seconds % 60);
 
     cui_box(ui, .dir = CUI_STACK, .align = CUI_ALIGN_CENTER, .justify = CUI_JUSTIFY_CENTER) {
         /* 棋盘顶到卡片边框，不留白。cui_card 的 pad=0 会被当成“没写”而回退到 24，所以这里用 cui_box 自己画卡片 */
         cui_box(ui, .bg = rgb(p->card), .border = 1, .border_color = rgb(p->border), .radius = BOARD_RADIUS) {
             cui_canvas(ui, "board", CUI_PX(COLS * CELL), CUI_PX(ROWS * CELL), paint_board, NULL, 0);
         }
-        if (state == START) {
+        if (g.state == START) {
             cui_column(ui, .gap = 10, .align = CUI_ALIGN_CENTER) {
                 cui_canvas(ui, "logo", CUI_PX(42), CUI_PX(28), paint_logo, NULL, 0);
                 cui_text(ui, "准备开始", .font = CUI_FONT_MEDIUM, .size = 20);
@@ -314,19 +314,19 @@ static void board_area(cui_ctx *ui) {
                 cui_text(ui, "按 i 或回车开始", .size = 13.5f);
                 cui_text(ui, "H 查看历史记录 · R 切换主题", .size = 12, .color = CUI_COLOR_TEXT_MUTED);
             }
-        } else if (state == PAUSED) {
+        } else if (g.state == PAUSED) {
             cui_column(ui, .gap = 10, .align = CUI_ALIGN_CENTER) {
                 cui_text(ui, "已暂停", .font = CUI_FONT_MEDIUM, .size = 22);
                 cui_text(ui, "按 i 继续", .size = 14);
                 cui_text(ui, "R 重新开始 · H 历史记录", .size = 12, .color = CUI_COLOR_TEXT_MUTED);
             }
-        } else if (state == OVER) {      /* 不盖遮罩：成绩卡浮在堆满的棋盘上 */
+        } else if (g.state == OVER) {    /* 不盖遮罩：成绩卡浮在堆满的棋盘上 */
             cui_box(ui, .width = CUI_PX(COLS * CELL - 32), .pad = 14, .gap = 6, .bg = rgb(p->card), .border = 1,
                         .border_color = rgb(p->border), .radius = 14, .elevation = CUI_ELEVATION_FLOATING,
                         .align = CUI_ALIGN_CENTER) {
                 cui_text(ui, "游戏结束", .size = 14, .color = CUI_COLOR_TEXT_MUTED);
                 cui_text(ui, score_text, .font = CUI_FONT_DISPLAY, .size = 38, .tabular = true, .line_height = 1.15f);
-                if (new_record) cui_badge(ui, "新纪录", .tone = CUI_TONE_ACCENT, .solid = true);
+                if (g.new_record) cui_badge(ui, "新纪录", .tone = CUI_TONE_ACCENT, .solid = true);
                 cui_text(ui, summary, .size = 12.5f, .color = CUI_COLOR_TEXT_MUTED);
                 cui_row(ui, .gap = 6, .align = CUI_ALIGN_CENTER) { cui_kbd(ui, "i"); cui_text(ui, "按 i 再来一局", .size = 13.5f); }
                 cui_text(ui, "H 查看历史记录", .size = 12, .color = CUI_COLOR_TEXT_MUTED);
@@ -338,20 +338,20 @@ static void board_area(cui_ctx *ui) {
 static void right_column(cui_ctx *ui) {
     const palette *p = pal();
     char note[48];
-    int to_go = 10 - lines % 10;
-    if (to_go == 10) snprintf(note, sizeof note, "再消 10 行升到 %d 级", level + 1);
+    int to_go = 10 - g.lines % 10;
+    if (to_go == 10) snprintf(note, sizeof note, "再消 10 行升到 %d 级", g.level + 1);
     else snprintf(note, sizeof note, "距下一级还差 %d 行", to_go);
 
     cui_column(ui, .width = CUI_PX(COL_W), .gap = 12) {
         cui_card(ui, .pad = 14, .gap = 8, .height = CUI_PX(440)) {   /* 下一个 */
             cui_text(ui, "下一个", .size = 12, .color = CUI_COLOR_TEXT_MUTED);
-            slot first = { queue[0], false, 18 };
+            slot first = { g.queue[0], false, 18 };
             cui_row(ui, .height = CUI_PX(58), .bg = rgb(p->card), .border = 1, .border_color = rgb(p->grid),
                         .radius = 10, .justify = CUI_JUSTIFY_CENTER, .align = CUI_ALIGN_CENTER) {
                 cui_canvas(ui, "next", CUI_PX(120), CUI_PX(46), paint_slot, &first, sizeof first);
             }
             for (int i = 1; i < QUEUE; i++) {
-                slot queued = { queue[i], false, 13 };
+                slot queued = { g.queue[i], false, 13 };
                 cui_row(ui, .height = CUI_PX(52), .justify = CUI_JUSTIFY_CENTER, .align = CUI_ALIGN_CENTER) {
                     cui_push_id_int(ui, i);
                     cui_canvas(ui, "next", CUI_PX(120), CUI_PX(40), paint_slot, &queued, sizeof queued);
@@ -361,7 +361,7 @@ static void right_column(cui_ctx *ui) {
         }
         cui_card(ui, .pad = 14, .gap = 10) {                         /* 升级进度 */
             cui_text(ui, "升级进度", .size = 12, .color = CUI_COLOR_TEXT_MUTED);
-            cui_canvas(ui, "progress", CUI_FILL, CUI_PX(8), paint_progress, &lines, sizeof lines);
+            cui_canvas(ui, "progress", CUI_FILL, CUI_PX(8), paint_progress, &g.lines, sizeof g.lines);
             cui_text(ui, note, .size = 12.5f);
         }
     }
@@ -371,15 +371,15 @@ static void right_column(cui_ctx *ui) {
 static void tools(cui_ctx *ui) {
     const palette *p = pal();
     char best_text[16];
-    format_number(best_text, best);
+    format_number(best_text, g.best);
     cui_row(ui, .pad_x = 10, .pad_y = 5, .gap = 6, .align = CUI_ALIGN_CENTER, .bg = rgb(p->bg),
                 .border = 1, .border_color = rgb(p->border), .radius = 12) {
         cui_text(ui, "最高", .size = 12, .color = CUI_COLOR_TEXT_MUTED);
         cui_text(ui, best_text, .font = CUI_FONT_MEDIUM, .size = 12, .tabular = true);
     }
     if (cui_icon_button(ui, CUI_ICON_HISTORY, .size = CUI_SIZE_SM, .tooltip = "历史记录 (H)",
-                        .selected = show_history)) open_history();
-    bool dark = theme == CUI_THEME_DARK;
+                        .selected = g.show_history)) open_history();
+    bool dark = g.theme == CUI_THEME_DARK;
     if (cui_icon_button(ui, dark ? CUI_ICON_SUN : CUI_ICON_MOON, .size = CUI_SIZE_SM,   /* 显示的是点了会变成的主题 */
                         .tooltip = dark ? "切换到浅色" : "切换到深色"))
         set_theme(ui, dark ? CUI_THEME_LIGHT : CUI_THEME_DARK);
@@ -388,16 +388,16 @@ static void tools(cui_ctx *ui) {
 static void status_bar(cui_ctx *ui) {
     static const char *const STATUS[] = { "-- 开始 --", "-- 进行中 --", "-- 暂停 --", "-- 结束 --" };   /* 与 state 的顺序一致 */
     char clock[16];
-    int seconds = (int)elapsed;
+    int seconds = (int)g.elapsed;
     snprintf(clock, sizeof clock, "%02d:%02d", seconds / 60, seconds % 60);
     cui_card(ui, .pad_x = 12, .pad_y = 6) {
         cui_row(ui, .gap = 14, .align = CUI_ALIGN_CENTER) {
             cui_row(ui, .gap = 8, .align = CUI_ALIGN_CENTER) { tools(ui); }
             cui_spacer(ui);
-            if (toast_timer > 0) cui_text(ui, toast, .font = CUI_FONT_MONO, .size = 12.5f, .color = CUI_COLOR_ACCENT);
-            cui_text(ui, STATUS[state], .font = CUI_FONT_MONO, .size = 13,
-                     .color = state == PLAYING ? CUI_COLOR_ACCENT : CUI_COLOR_TEXT_MUTED);
-            if (show_history) cui_text(ui, "H 或 Esc 返回", .font = CUI_FONT_MONO, .size = 12, .color = CUI_COLOR_TEXT_MUTED);
+            if (g.toast_timer > 0) cui_text(ui, g.toast, .font = CUI_FONT_MONO, .size = 12.5f, .color = CUI_COLOR_ACCENT);
+            cui_text(ui, STATUS[g.state], .font = CUI_FONT_MONO, .size = 13,
+                     .color = g.state == PLAYING ? CUI_COLOR_ACCENT : CUI_COLOR_TEXT_MUTED);
+            if (g.show_history) cui_text(ui, "H 或 Esc 返回", .font = CUI_FONT_MONO, .size = 12, .color = CUI_COLOR_TEXT_MUTED);
             else cui_text(ui, clock, .font = CUI_FONT_MONO, .size = 13, .color = CUI_COLOR_TEXT_MUTED, .tabular = true);
         }
     }
@@ -410,29 +410,29 @@ static void history_panel(cui_ctx *ui) {
         cui_row(ui, .align = CUI_ALIGN_CENTER) {
             cui_text(ui, "历史记录", .font = CUI_FONT_MEDIUM, .size = 18);
             cui_spacer(ui);
-            snprintf(text, sizeof text, "共 %d 局", history_count);
+            snprintf(text, sizeof text, "共 %d 局", g.history_count);
             cui_text(ui, text, .size = 12, .color = CUI_COLOR_TEXT_MUTED);
         }
         cui_row(ui, .gap = 8, .align = CUI_ALIGN_CENTER) {
-            cui_segmented(ui, "view", VIEWS, 2, &history_view);
+            cui_segmented(ui, "view", VIEWS, 2, &g.history_view);
             cui_spacer(ui);
-            if (cui_button(ui, confirm_clear ? "再点一次确认" : "清空历史",
+            if (cui_button(ui, g.confirm_clear ? "再点一次确认" : "清空历史",
                            .variant = CUI_BUTTON_OUTLINE, .size = CUI_SIZE_SM, .color = CUI_COLOR_DANGER)) {
-                if (confirm_clear) { history_count = 0; save_all(); }   /* 第二次点击才真清 */
-                confirm_clear = !confirm_clear;
+                if (g.confirm_clear) { g.history_count = 0; save_all(); }   /* 第二次点击才真清 */
+                g.confirm_clear = !g.confirm_clear;
             }
         }
         cui_canvas(ui, "history", CUI_FILL, CUI_FILL, paint_history, NULL, 0);
         cui_text(ui, "最多保留最近 100 局，按分数和按时间都能查", .size = 12, .color = CUI_COLOR_TEXT_MUTED);
         cui_vec2 delta = { 0, 0 };         /* 滚轮要在画布所在的同一个作用域里取 */
         if (cui_wheel_take(ui, cui_make_id(ui, "history-wheel"), &delta))
-            history_scroll += delta.y < 0 ? (int)(-delta.y + 0.999f) : -(int)(delta.y + 0.999f);
+            g.history_scroll += delta.y < 0 ? (int)(-delta.y + 0.999f) : -(int)(delta.y + 0.999f);
     }
 }
 
 void build_ui(cui_ctx *ui) {
     cui_column(ui, .pad = 20, .gap = 14) {
-        if (show_history) {
+        if (g.show_history) {
             history_panel(ui);
         } else {
             cui_row(ui, .gap = 14, .align = CUI_ALIGN_START) {
