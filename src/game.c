@@ -28,6 +28,8 @@ piece cur;
 int queue[QUEUE];
 int hold = -1;
 bool hold_used;
+char toast[32];                        /* 状态栏里一闪而过的提示，空串表示没有 */
+float toast_timer;                     /* 提示还要显示多少秒 */
 game_state state;
 bool show_history, confirm_clear, new_record;
 int score, lines, level, best, theme, history_view, history_scroll;
@@ -119,18 +121,30 @@ static void spawn(void) {                  /* 把队首的方块放到顶部，�
     if (collides(cur.id, cur.rot, cur.x, cur.y)) finish_game();
 }
 
+static void say(const char *msg) {             /* 状态栏提示，两秒后自己消失 */
+    snprintf(toast, sizeof toast, "%s", msg);
+    toast_timer = 2.0f;
+}
+
 static void swap_hold(void) {              /* 暂存：当前这块和暂存槽交换，每块只能换一次 */
-    if (hold_used) return;
+    if (hold_used) { say("这一块已经暂存过了"); return; }
     int id = cur.id;
-    if (hold < 0) spawn();                 /* 槽是空的：当前这块存进去，队首补上 */
-    else {
+    if (hold < 0) {                        /* 槽是空的：当前这块存进去，队首补上 */
+        spawn();
+        if (state != PLAYING) return;      /* 补上来的那块没地方放，spawn 里已经判结束了 */
+    } else {                               /* 槽里有：取回来，放回顶部 */
         cur.id = hold;
         cur.rot = 0;
         cur.x = COLS / 2 - 2;
         cur.y = 0;
+        if (collides(cur.id, cur.rot, cur.x, cur.y)) {   /* 顶部被堆满：和普通出块一样算结束 */
+            finish_game();
+            return;
+        }
     }
     hold = id;
     hold_used = true;
+    say("已暂存");
 }
 
 static bool try_move(int dx, int dy) {
@@ -188,6 +202,9 @@ void new_round(void) {                     /* 摆好一副新局 */
     elapsed = 0;
     fall_timer = 0;
     hold = -1;
+    hold_used = false;
+    toast[0] = '\0';
+    toast_timer = 0;
     new_record = false;
     for (int i = 0; i < QUEUE; i++) queue[i] = rand() % 7;
 }
@@ -255,7 +272,11 @@ void handle_keys(cui_ctx *ui) {
 }
 
 void update(cui_ctx *ui) {                 /* 到点下落；让 CUI 在空闲时按时叫醒我们 */
-    if (state != PLAYING || show_history) return;
+    if (toast_timer > 0) toast_timer -= cui_delta_time(ui);   /* 提示不归游戏状态管，暂停时也在走 */
+    if (state != PLAYING || show_history) {
+        if (toast_timer > 0) cui_request_wakeup(ui, 0.1f);   /* 不在下落时，也要让提示按时消失 */
+        return;
+    }
     float dt = cui_delta_time(ui);
     elapsed += dt;
     fall_timer += dt;

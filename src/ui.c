@@ -394,6 +394,7 @@ static void status_bar(cui_ctx *ui) {
         cui_row(ui, .gap = 14, .align = CUI_ALIGN_CENTER) {
             cui_row(ui, .gap = 8, .align = CUI_ALIGN_CENTER) { tools(ui); }
             cui_spacer(ui);
+            if (toast_timer > 0) cui_text(ui, toast, .font = CUI_FONT_MONO, .size = 12.5f, .color = CUI_COLOR_ACCENT);
             cui_text(ui, STATUS[state], .font = CUI_FONT_MONO, .size = 13,
                      .color = state == PLAYING ? CUI_COLOR_ACCENT : CUI_COLOR_TEXT_MUTED);
             if (show_history) cui_text(ui, "H 或 Esc 返回", .font = CUI_FONT_MONO, .size = 12, .color = CUI_COLOR_TEXT_MUTED);

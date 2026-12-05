@@ -23,6 +23,8 @@ extern piece cur;
 extern int queue[QUEUE];                 /* 接下来要出现的方块，queue[0] 紧跟当前这块 */
 extern int hold;                         /* 暂存槽里的方块，-1 是空 */
 extern bool hold_used;                   /* 这一块已经换过暂存，不能再换 */
+extern char toast[32];                   /* 状态栏里一闪而过的提示，空串是没有 */
+extern float toast_timer;                /* 提示还要显示多少秒 */
 extern game_state state;
 extern bool show_history, confirm_clear, new_record;
 extern int score, lines, level, best, theme, history_view, history_scroll;
