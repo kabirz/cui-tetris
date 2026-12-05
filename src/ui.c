@@ -253,25 +253,6 @@ static void stat(cui_ctx *ui, const char *label, int value) {
     }
 }
 
-static void header(cui_ctx *ui) {
-    const palette *p = pal();
-    char best_text[16];
-    format_number(best_text, best);
-    cui_row(ui, .gap = 10, .align = CUI_ALIGN_CENTER) {   /* 标题和 logo 交给窗口标题栏，这里只放工具 */
-        cui_spacer(ui);
-        cui_row(ui, .pad_x = 10, .pad_y = 5, .gap = 6, .align = CUI_ALIGN_CENTER, .bg = rgb(p->card),
-                    .border = 1, .border_color = rgb(p->border), .radius = 12) {
-            cui_text(ui, "最高", .size = 12, .color = CUI_COLOR_TEXT_MUTED);
-            cui_text(ui, best_text, .font = CUI_FONT_MEDIUM, .size = 12, .tabular = true);
-        }
-        if (cui_icon_button(ui, CUI_ICON_HISTORY, .tooltip = "历史记录 (H)", .selected = show_history)) open_history();
-        bool dark = theme == CUI_THEME_DARK;
-        if (cui_icon_button(ui, dark ? CUI_ICON_SUN : CUI_ICON_MOON,       /* 显示的是点了会变成的主题 */
-                            .tooltip = dark ? "切换到浅色" : "切换到深色"))
-            set_theme(ui, dark ? CUI_THEME_LIGHT : CUI_THEME_DARK);
-    }
-}
-
 static void left_column(cui_ctx *ui) {
     char score_text[16], best_text[16];
     format_number(score_text, score);
@@ -386,16 +367,35 @@ static void right_column(cui_ctx *ui) {
     }
 }
 
+/* 工具：最高分、历史记录、主题开关。标题栏已经有图标和标题，所以放在左下角。 */
+static void tools(cui_ctx *ui) {
+    const palette *p = pal();
+    char best_text[16];
+    format_number(best_text, best);
+    cui_row(ui, .pad_x = 10, .pad_y = 5, .gap = 6, .align = CUI_ALIGN_CENTER, .bg = rgb(p->bg),
+                .border = 1, .border_color = rgb(p->border), .radius = 12) {
+        cui_text(ui, "最高", .size = 12, .color = CUI_COLOR_TEXT_MUTED);
+        cui_text(ui, best_text, .font = CUI_FONT_MEDIUM, .size = 12, .tabular = true);
+    }
+    if (cui_icon_button(ui, CUI_ICON_HISTORY, .size = CUI_SIZE_SM, .tooltip = "历史记录 (H)",
+                        .selected = show_history)) open_history();
+    bool dark = theme == CUI_THEME_DARK;
+    if (cui_icon_button(ui, dark ? CUI_ICON_SUN : CUI_ICON_MOON, .size = CUI_SIZE_SM,   /* 显示的是点了会变成的主题 */
+                        .tooltip = dark ? "切换到浅色" : "切换到深色"))
+        set_theme(ui, dark ? CUI_THEME_LIGHT : CUI_THEME_DARK);
+}
+
 static void status_bar(cui_ctx *ui) {
     static const char *const STATUS[] = { "-- 开始 --", "-- 进行中 --", "-- 暂停 --", "-- 结束 --" };   /* 与 state 的顺序一致 */
     char clock[16];
     int seconds = (int)elapsed;
     snprintf(clock, sizeof clock, "%02d:%02d", seconds / 60, seconds % 60);
-    cui_card(ui, .pad_x = 12, .pad_y = 8) {
-        cui_row(ui, .align = CUI_ALIGN_CENTER) {
+    cui_card(ui, .pad_x = 12, .pad_y = 6) {
+        cui_row(ui, .gap = 14, .align = CUI_ALIGN_CENTER) {
+            cui_row(ui, .gap = 8, .align = CUI_ALIGN_CENTER) { tools(ui); }
+            cui_spacer(ui);
             cui_text(ui, STATUS[state], .font = CUI_FONT_MONO, .size = 13,
                      .color = state == PLAYING ? CUI_COLOR_ACCENT : CUI_COLOR_TEXT_MUTED);
-            cui_spacer(ui);
             if (show_history) cui_text(ui, "H 或 Esc 返回", .font = CUI_FONT_MONO, .size = 12, .color = CUI_COLOR_TEXT_MUTED);
             else cui_text(ui, clock, .font = CUI_FONT_MONO, .size = 13, .color = CUI_COLOR_TEXT_MUTED, .tabular = true);
         }
@@ -431,7 +431,6 @@ static void history_panel(cui_ctx *ui) {
 
 void build_ui(cui_ctx *ui) {
     cui_column(ui, .pad = 20, .gap = 14) {
-        header(ui);
         if (show_history) {
             history_panel(ui);
         } else {

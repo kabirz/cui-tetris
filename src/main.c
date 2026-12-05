@@ -64,7 +64,7 @@ static void use_system_font(cui_ctx *ui) {
 int main(void) {
     cui_app *app = cui_app_create(&(cui_app_desc){
         .title = "俄罗斯方块",
-        .width = 748, .height = 692,
+        .width = 748, .height = 656,
         .fixed_size = true,
         .theme = CUI_THEME_LIGHT,
         .accent = CUI_ACCENT_VIOLET,
