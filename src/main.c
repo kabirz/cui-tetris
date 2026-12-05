@@ -13,18 +13,23 @@
 #define NOMINMAX
 #include <windows.h>
 
-/* CUI 让系统决定窗口位置：Windows 上按所在显示器的工作区（避开任务栏）居中。 */
-static void center_window(cui_app *app) {
+/* 按所在显示器的工作区（避开任务栏）居中，然后才显示窗口。
+ * CUI 默认在创建时就 ShowWindow；这里用 .hidden 创建，先摆好位置再显示，
+ * 否则窗口会先在系统默认位置露一面，再跳到中间。 */
+static void center_and_show(cui_app *app) {
     HWND hwnd = cui_app_native_window(app);
     if (!hwnd) return;
     MONITORINFO mi;
     mi.cbSize = sizeof mi;
-    if (!GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mi)) return;
-    RECT w;
-    GetWindowRect(hwnd, &w);
-    int x = mi.rcWork.left + ((mi.rcWork.right - mi.rcWork.left) - (w.right - w.left)) / 2;
-    int y = mi.rcWork.top + ((mi.rcWork.bottom - mi.rcWork.top) - (w.bottom - w.top)) / 2;
-    SetWindowPos(hwnd, NULL, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    if (GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mi)) {
+        RECT w;
+        GetWindowRect(hwnd, &w);
+        int x = mi.rcWork.left + ((mi.rcWork.right - mi.rcWork.left) - (w.right - w.left)) / 2;
+        int y = mi.rcWork.top + ((mi.rcWork.bottom - mi.rcWork.top) - (w.bottom - w.top)) / 2;
+        SetWindowPos(hwnd, NULL, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    ShowWindow(hwnd, SW_SHOWDEFAULT);   /* 与 CUI 自己的 cui__plat_show 一致 */
+    UpdateWindow(hwnd);
 }
 #endif
 
@@ -62,16 +67,20 @@ static void use_system_font(cui_ctx *ui) {
 }
 
 int main(void) {
-    cui_app *app = cui_app_create(&(cui_app_desc){
+    cui_app_desc desc = {
         .title = "俄罗斯方块",
         .width = 748, .height = 656,
         .fixed_size = true,
         .theme = CUI_THEME_LIGHT,
         .accent = CUI_ACCENT_VIOLET,
-    });
+#ifdef _WIN32
+        .hidden = true,                /* 先居中再显示，避免窗口跳动 */
+#endif
+    };
+    cui_app *app = cui_app_create(&desc);
     if (!app) return 1;
 #ifdef _WIN32
-    center_window(app);
+    center_and_show(app);
 #endif
 
     cui_ctx *ui = cui_app_ui(app);
