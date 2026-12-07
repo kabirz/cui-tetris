@@ -22,7 +22,11 @@ cmake --preset linux-ninja && cmake --build --preset linux-ninja
 
 WSL2 / Ubuntu 22.04 自带的 CMake 3.22 不认识 workflow presets，需要先升到 3.25+（比如 `python3 -m pip install --user cmake`，或加 Kitware 的 APT 仓库），并装 Ninja：`sudo apt install ninja-build`。
 
-依赖 CUI v1.5.0：仓库里不带它，配置时 CMake 会自动拉一份；也可以自己把源码放到 `vendor/CUI/`，存在就优先用本地的。
+依赖 CUI v1.5.0，CMake 按这个顺序找：系统里装好的 `cui`（要求 1.5.0 或更高）→ `vendor/CUI/` 里的源码 → 都没有就在配置时从 GitHub 拉一份。
+
+链接方式默认是 `-DTETRIS_CUI_LINK=auto`：用系统包时链接动态库，从源码构建时链接静态库（`tetris` 自带 CUI，拷走就能跑）。`shared` / `static` 可以强制。从源码构建又强制 `shared` 的话，`tetris` 运行时需要那份库：Linux 上它留在构建目录的 `_deps/cui-build/` 里，`tetris` 靠 RUNPATH 找到它；Windows 上 DLL 会被复制到 `tetris.exe` 旁边。拷走时要一起带上。`-DTETRIS_CUI=system`、`vendor` 或 `fetch` 可以强制来源，比如想对着 `vendor/CUI/` 里的新版测试、而系统里又装着 `cui` 的时候。
+
+配置输出里有一行 `-- CUI 1.5.0: ...` 说明这次用的是哪一个，例如 `-- CUI 1.5.0: system package (/usr/lib/cmake/cui), shared`。
 
 ## 操作
 
